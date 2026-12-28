@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Zeolite Online Services</title>
+<meta name="claude:search" content="Zeolite Online Services, a shop page for study materials. Visitors filter notes and other materials, tick what they want, see the total and prepare an order message with an M-Pesa code. Looks like a ruled exercise book.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;800&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f7f9fc;--ink:#16265c;--line:#cfdaf0;--card:#fff;--mark:#ffe45c;--margin:#d6455d;box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0f1730;--ink:#e6ecff;--line:#2b3a66;--card:#17213f;--mark:#6b5a00;--margin:#ff7b90}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0f1730;--ink:#e6ecff;--line:#2b3a66;--card:#17213f;--mark:#6b5a00;--margin:#ff7b90}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif}
+main{max-width:40rem;margin:auto;padding:2rem 1rem 3rem 1.6rem;border-left:2px solid var(--margin)}
+h1,h2{font-family:"Bricolage Grotesque",system-ui,sans-serif;line-height:1.1}
+h1{font-size:2.5rem;font-weight:800;margin:0 0 .5rem}
+button,input,select{font:inherit;color:inherit}
+button{background:var(--card);border:2px solid var(--ink);border-radius:6px;padding:.45rem .9rem;cursor:pointer}
+button[aria-pressed=true]{background:var(--mark);font-weight:700}
+.row{display:flex;gap:.5rem;flex-wrap:wrap;margin:1.5rem 0 .5rem}
+label.item{display:flex;gap:.8rem;padding:.9rem 0;border-bottom:1px solid var(--line);cursor:pointer}
+label.item input{width:1.3rem;height:1.3rem;flex:none}
+label.item div{flex:1}
+label.item:has(:checked) b{background:var(--mark)}
+.total{font-size:1.4rem;font-weight:700}
+.field{display:block;width:100%;padding:.6rem;margin:.3rem 0 .8rem;background:var(--card);border:1px solid var(--line);border-radius:6px}
+pre{white-space:pre-wrap;background:var(--card);border:1px dashed var(--ink);padding:1rem;font:inherit}
+a{color:inherit}
+</style>
+</head>
+<body>
+<main>
+<h1>Zeolite Online Services</h1>
+<p>Science study materials and online tutoring for all levels. <a href="#tutoring">Book a tutor</a></p>
+<div class="row" id="filters"></div>
+<div id="list"></div>
+<h2>Your order</h2>
+<p class="total" id="total" aria-live="polite"></p>
+<p id="pay"></p>
+<label>Your name<input class="field" id="name"></label>
+<label>Your phone number<input class="field" id="phone" type="tel"></label>
+<label>M-Pesa transaction code<input class="field" id="code"></label>
+<button id="make">Prepare order</button>
+<p id="msg" role="status"></p>
+<div id="out" hidden>
+<pre id="text"></pre>
+<button id="copy">Copy order</button> <a id="wa" target="_blank" rel="noopener" hidden>Send on WhatsApp</a>
+</div>
+<h2 id="tutoring">Book online tutoring</h2>
+<p>We’ll contact you to agree the time and fee. Under 18? Give a parent’s or guardian’s name and phone.</p>
+<label>Name<input class="field" id="tname"></label>
+<label>Phone number<input class="field" id="tphone" type="tel"></label>
+<label>Subject<select class="field" id="tsub"><option>Chemistry<option>Biology<option>Botany<option>Zoology</select></label>
+<label>Level<select class="field" id="tlevel"><option>Primary<option>Junior School<option>Senior School<option>KCSE<option>College or university<option>International curriculum</select></label>
+<label>Preferred days and times<input class="field" id="ttime"></label>
+<button id="book">Request tutoring</button>
+<p id="tmsg" role="status"></p>
+</main>
+<script>
+// EDIT THESE
+const WHATSAPP = "";   // e.g. "2547XXXXXXXX"
+const TILL = "";       // your M-Pesa Till or number, with its registered name
+const SUPABASE_URL = ""; // https://xxxx.supabase.co
+const SUPABASE_KEY = ""; // anon or publishable key ONLY, never service_role
+const ITEMS = [        // [subject, title, description, price in KSh]
+ ["Chemistry","Chemistry revision notes","Key ideas and practice questions",200],
+ ["Biology","Biology revision notes","Summaries for quick revision",200],
+ ["Botany","Botany study pack","Plant structure, function and classification",200],
+ ["Zoology","Zoology study pack","Animal groups, structure and function",200]
+];
+async function save(row){
+  if(!SUPABASE_URL||!SUPABASE_KEY)return false;
+  try{const r=await fetch(SUPABASE_URL+"/rest/v1/requests",{method:"POST",headers:{apikey:SUPABASE_KEY,"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify(row)});return r.ok}catch(e){return false}
+}
+const $=id=>document.getElementById(id), picked=new Set();
+let filter="All";
+function draw(){
+  $("filters").replaceChildren(...["All",...new Set(ITEMS.map(i=>i[0]))].map(s=>{
+    const b=document.createElement("button");b.textContent=s;b.setAttribute("aria-pressed",s===filter);
+    b.onclick=()=>{filter=s;draw()};return b}));
+  $("list").replaceChildren(...ITEMS.map((it,n)=>{
+    const l=document.createElement("label");l.className="item";l.hidden=filter!=="All"&&it[0]!==filter;
+    l.innerHTML=`<input type="checkbox"><div><b>${it[1]}</b><br>${it[2]}</div><span>KSh ${it[3]}</span>`;
+    const c=l.firstChild;c.checked=picked.has(n);
+    c.onchange=()=>{c.checked?picked.add(n):picked.delete(n);$("out").hidden=true;sum()};return l}));
+}
+const amount=()=>[...picked].reduce((t,n)=>t+ITEMS[n][3],0);
+function sum(){$("total").textContent=picked.size?`Total: KSh ${amount()}`:"Nothing ticked yet."}
+$("pay").textContent=TILL?`Pay the total to ${TILL}.`:"Payment details are not set up yet. Please don’t pay.";
+$("make").onclick=async()=>{
+  const name=$("name").value.trim(),code=$("code").value.trim(),phone=$("phone").value.trim();
+  $("out").hidden=true;
+  if(!picked.size||!name||!code||!phone){$("msg").textContent="Tick at least one item and fill in your name, phone and M-Pesa code.";return}
+  const t=`Order from ${name} (${phone})\n${[...picked].map(n=>"- "+ITEMS[n][1]).join("\n")}\nTotal: KSh ${amount()}\nM-Pesa code: ${code}`;
+  $("text").textContent=t;$("out").hidden=false;$("make").disabled=true;
+  const ok=await save({kind:"order",name,phone,details:t,mpesa_code:code});
+  $("make").disabled=false;
+  $("msg").textContent=ok?"Order received. We’ll confirm your payment.":"Your order is not saved online. Please send it to the seller.";
+  if(WHATSAPP){$("wa").href=`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(t)}`;$("wa").hidden=false}
+};
+$("copy").onclick=()=>navigator.clipboard.writeText($("text").textContent).then(()=>$("msg").textContent="Order copied.").catch(()=>$("msg").textContent="Select the order text and copy it.");
+$("book").onclick=async()=>{
+  const name=$("tname").value.trim(),phone=$("tphone").value.trim();
+  if(!name||!phone){$("tmsg").textContent="Fill in the name and phone number.";return}
+  const details=`Tutoring: ${$("tsub").value}, ${$("tlevel").value}. Times: ${$("ttime").value.trim()}`;
+  $("book").disabled=true;
+  const ok=await save({kind:"tutoring",name,phone,details});
+  $("book").disabled=false;
+  $("tmsg").textContent=ok?"Request received. We’ll contact you.":WHATSAPP?"Not saved. Please send your request on WhatsApp to "+WHATSAPP:"Booking is not set up yet, so your request was not sent.";
+};
+draw();sum();
+</script>
+</body>
+</html>
