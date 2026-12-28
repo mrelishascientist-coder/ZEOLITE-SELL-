@@ -59,10 +59,10 @@ a{color:inherit}
 </main>
 <script>
 // EDIT THESE
-const WHATSAPP = "";   // e.g. "2547XXXXXXXX"
-const TILL = "";       // your M-Pesa Till or number, with its registered name
-const SUPABASE_URL = ""; // https://xxxx.supabase.co
-const SUPABASE_KEY = ""; // anon or publishable key ONLY, never service_role
+const WHATSAPP = "254110388213";   // e.g. "2547XXXXXXXX"
+const TILL = "M-Pesa Paybill 9188111, account number 110388213";       // your M-Pesa Till or number, with its registered name
+const SUPABASE_URL = "https://yyrtohuukilyzufphnva.supabase.co"; // https://xxxx.supabase.co
+const SUPABASE_KEY = "sb_publishable_DjIf41twZ7vPtiaD814C1Q_uQ7-Z-ij"; // anon or publishable key ONLY, never service_role
 const ITEMS = [        // [subject, title, description, price in KSh]
  ["Chemistry","Chemistry revision notes","Key ideas and practice questions",200],
  ["Biology","Biology revision notes","Summaries for quick revision",200],
@@ -107,7 +107,8 @@ $("book").onclick=async()=>{
   $("book").disabled=true;
   const ok=await save({kind:"tutoring",name,phone,details});
   $("book").disabled=false;
-  $("tmsg").textContent=ok?"Request received. We’ll contact you.":WHATSAPP?"Not saved. Please send your request on WhatsApp to "+WHATSAPP:"Booking is not set up yet, so your request was not sent.";
+  $("tmsg").textContent=ok?"Request received. We’ll contact you.":"Not sent yet. ";
+  if(!ok){const a=document.createElement("a");a.target="_blank";a.rel="noopener";a.textContent="Send it on WhatsApp";a.href=`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(`${details}\nName: ${name}\nPhone: ${phone}`)}`;$("tmsg").append(a)}
 };
 draw();sum();
 </script>
